@@ -505,7 +505,7 @@ PLC_SLAVE_ID = 1      # Change to 4 only if your PLC itself has slave ID 4 (RH1 
 PLC_D100_ADDR = 4196  # PLC D100 register address
 
 
-def write_d100_rh1_temp(temp_c, reg_addr=PLC_D100_ADDR, slave_id=PLC_SLAVE_ID):
+def write_PLC_register(temp_c, reg_addr=PLC_D100_ADDR, slave_id=PLC_SLAVE_ID):
     if temp_c is None:
         print("Skip D100 write: rh1 temperature (t1) is None")
         return False
@@ -570,6 +570,7 @@ def sht40_sensors_data():
     if sht_data:
         reg = modbus_rtu_to_decimal(sht_data)
         data["t1"] = sht_value(reg[0])
+        write_PLC_register(sht_value[0])
         data["rh1"] = sht_value(reg[1])
         data["wbt1"], data["gkg1"] = psychrometric_calc(sht_value_float(reg[0]), sht_value_float(reg[1]))
 

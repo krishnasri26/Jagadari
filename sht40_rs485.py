@@ -2,7 +2,7 @@ import ujson
 import utime
 import _thread
 from usr.modbus_data_read import get_modbus_data
-from usr.modbus_plc import write_plc_output, write_d100_rh1_temp, get_sensors_data, sht40_sensors_data
+from usr.modbus_plc import write_plc_output, get_sensors_data, sht40_sensors_data
 
 desired_temp = 23
 filling_mode_active = False  # Global flag for filling_mode
@@ -172,32 +172,16 @@ def functional_control(pin, state):
     elif pin == 105:
         _thread.start_new_thread(auto_mode, (state,))
 
-# def sensor_thread():
-#     while True:
-#         try:
-#             data = sht40_sensors_data()
-#             print("--->Data:", data)
-#         except Exception as e:
-#             print("Invalid input! Error:", e)
-
-#         utime.sleep(0.5)
-
-
 def sensor_thread():
-    last_plc_write = 0
     while True:
         try:
             data = sht40_sensors_data()
             print("--->Data:", data)
-
-            now = utime.time()
-            if utime.ticks_diff(now, last_plc_write) >= 5:
-                write_d100_rh1_temp(data.get("t1"))
-                last_plc_write = now
         except Exception as e:
             print("Invalid input! Error:", e)
 
         utime.sleep(0.5)
+
 
 # Command input thread
 def input_thread():
