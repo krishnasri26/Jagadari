@@ -501,54 +501,24 @@ def current_to_value(current_ma, min_value, max_value):
     return "{:.1f}".format(sampled_value)
 
 
-# PLC_SLAVE_ID = 1      # Change to 4 only if your PLC itself has slave ID 4 (RH1 sensor is slave 4)
-# PLC_D100_ADDR = 4196  # PLC D100 register address
-
-
-# def write_PLC_register(temp_c, reg_addr=PLC_D100_ADDR, slave_id=PLC_SLAVE_ID):
-#     if temp_c is None:
-#         print("Skip D100 write: rh1 temperature (t1) is None")
-#         return False
-#     try:
-#         # Stores 25.4 C as 254 (1 decimal place); use int(round(float(temp_c))) for whole degrees
-#         raw_val = int(round(float(temp_c) * 10)) & 0xFFFF
-#         if hasattr(modbus, "write_single_register"):
-#             modbus.write_single_register(slave_id, reg_addr, raw_val)
-#         elif hasattr(modbus, "write_holding_register"):
-#             modbus.write_holding_register(slave_id, reg_addr, raw_val)
-#         else:
-#             raise AttributeError("No write holding register method found on modbus object")
-
-#         print("Wrote D100 (RH1 temp) -> Slave: {}, Addr: {}, Raw: {}".format(slave_id, reg_addr, raw_val))
-#         return True
-#     except Exception as e:
-#         print("Error writing D100 (Addr {}): {}".format(reg_addr, e))
-#         return False
-
 def write_plc_output(output, data):
     # Define output coil addresses
     output_addresses = {
-        0: 4196,  #0: 2048,
-        1: 4197,   #1: 2049,
-        2: 4198,    #2: 2050,
-        3: 4199,    #3: 2051,
-        4: 4200,    #4: 2052,
-        5: 4201,    #5: 2053,
-        6: 4202,    #6: 2054,
-        7: 4203,    #7: 2055,
-        8: 4204,    #8: 2056,
-        9: 4205,    #9: 2057,
-        10: 4206,   #10: 2058,
-        11: 4207,   #11: 2059,
-        12: 4208,   #12: 2568,
-        13: 4209,   #13: 2569,
-        14: 4210,
-        15: 4211,
-        16: 4212,
-        17: 4213,
-        18: 4214,
-        19: 4215,
-        20: 4216    #35: 2088
+        0: 2048,
+        1: 2049,
+        2: 2050,
+        3: 2051,
+        4: 2052,
+        5: 2053,
+        6: 2054,
+        7: 2055,
+        8: 2056,
+        9: 2057,
+        10: 2058,
+        11: 2059,
+        12: 2568,
+        13: 2569,
+        35: 2088
     }
 
     # Check if the output is valid
@@ -570,7 +540,8 @@ def sht40_sensors_data():
     if sht_data:
         reg = modbus_rtu_to_decimal(sht_data)
         data["t1"] = sht_value(reg[0])
-        modbus.write_single_register(1, 4196, sht_value[reg[0]])
+        if data["t1"] is not None:
+            modbus.write_single_register(1, 4196, int(round(float(data["t1"]) * 10)) & 0xFFFF)
         data["rh1"] = sht_value(reg[1])
         data["wbt1"], data["gkg1"] = psychrometric_calc(sht_value_float(reg[0]), sht_value_float(reg[1]))
 
