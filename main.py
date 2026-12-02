@@ -1,7 +1,7 @@
 import ujson
 import utime
 import _thread
-from usr.modbus_plc import write_plc_output, sht40_sensors_data
+from usr.modbus_plc import write_plc_output, write_d100_rh1_temp, sht40_sensors_data
 from umqtt import MQTTClient
 import checkNet
 from usr.device_credentials import setup_device_credentials
@@ -179,6 +179,19 @@ def on_message(topic, msg):
     except Exception as e:
         mqtt_log.error("MQTT message error: {}".format(e))
 
+# def publish_data():
+#     global sensor_priority
+#     while True:
+#         try:
+#             data = sht40_sensors_data()
+#             json_string = ujson.dumps(data)
+#             client.publish(TOPIC_PUB, json_string)
+#             mqtt_log.info("Published topic: {} with data: {}".format(TOPIC_PUB, json_string))
+#             utime.sleep(30)
+#             wdt.feed()
+#         except Exception as e:
+#             mqtt_log.error("Publish error: {}".format(e))
+
 def publish_data():
     global sensor_priority
     while True:
@@ -187,11 +200,14 @@ def publish_data():
             json_string = ujson.dumps(data)
             client.publish(TOPIC_PUB, json_string)
             mqtt_log.info("Published topic: {} with data: {}".format(TOPIC_PUB, json_string))
+
+            write_d100_rh1_temp(data.get("t1"))
+
             utime.sleep(30)
             wdt.feed()
         except Exception as e:
             mqtt_log.error("Publish error: {}".format(e))
-
+            utime.sleep(5)
 
 def subscribe_messages():
     while True:

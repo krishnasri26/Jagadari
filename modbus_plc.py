@@ -501,6 +501,30 @@ def current_to_value(current_ma, min_value, max_value):
     return "{:.1f}".format(sampled_value)
 
 
+PLC_SLAVE_ID = 1      # Change to 4 only if your PLC itself has slave ID 4 (RH1 sensor is slave 4)
+PLC_D100_ADDR = 4196  # PLC D100 register address
+
+
+def write_d100_rh1_temp(temp_c, reg_addr=PLC_D100_ADDR, slave_id=PLC_SLAVE_ID):
+    if temp_c is None:
+        print("Skip D100 write: rh1 temperature (t1) is None")
+        return False
+    try:
+        # Stores 25.4 C as 254 (1 decimal place); use int(round(float(temp_c))) for whole degrees
+        raw_val = int(round(float(temp_c) * 10)) & 0xFFFF
+        if hasattr(modbus, "write_single_register"):
+            modbus.write_single_register(slave_id, reg_addr, raw_val)
+        elif hasattr(modbus, "write_holding_register"):
+            modbus.write_holding_register(slave_id, reg_addr, raw_val)
+        else:
+            raise AttributeError("No write holding register method found on modbus object")
+
+        print("Wrote D100 (RH1 temp) -> Slave: {}, Addr: {}, Raw: {}".format(slave_id, reg_addr, raw_val))
+        return True
+    except Exception as e:
+        print("Error writing D100 (Addr {}): {}".format(reg_addr, e))
+        return False
+
 def write_plc_output(output, data):
     # Define output coil addresses
     output_addresses = {
