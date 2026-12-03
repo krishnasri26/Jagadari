@@ -534,10 +534,10 @@ def write_plc_output(output, data):
 
 def sht40_sensors_data():
     data = {}  # Start with empty dictionary
-    energy_meter = safe_read_input_registers(10, 108, 1, "Energy meter")
-    if energy_meter:
+    energy_meter = safe_read_input_registers(10, 108, 2, "Energy meter")
+    if energy_meter is not None:
         reg = modbus_rtu_to_decimal(energy_meter)
-        data["kVA"] = sht_value(reg[0])
+        data["kVA"] = reg[0]/1000
 
     # --- SHT40 Sensors ---
     sht_data = safe_read_input_registers(4, 1, 2, "RH 1")
