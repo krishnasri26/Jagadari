@@ -491,6 +491,52 @@ def sensor_value_float(value):
         sensor_data = value/10
         return sensor_data
 
+def read_epm35_float(slave_id, register):
+    """
+    Read a 32-bit float value from EPM-35-M1 using Modbus RTU.
+
+    slave_id : Modbus slave address
+    register : Starting holding register address
+    """
+
+    raw = modbus.read_holding_registers(slave_id, register, 2)
+
+    if isinstance(raw, list) and len(raw) == 4:
+        return decode_epm35_float(raw)
+
+    return 0.0
+
+def decode_epm35_float(raw):
+    """
+    Decode EPM-35-M1 32-bit floating-point values.
+
+    Input:
+        raw : list of 4 elements returned by Modbus,
+              each element is a hex byte like b'43'
+
+    Format:
+        - ASCII hex bytes
+        - 32-bit IEEE-754 float
+        - Word order: CDAB (word-swapped)
+        - Endianness: Big-endian after reordering
+    """
+
+    if not isinstance(raw, list) or len(raw) != 4:
+        return 0.0
+
+    try:
+        # Convert ASCII hex bytes (b'43') → integer (0x43)
+        b = bytes(int(x, 16) for x in raw)
+
+        # Word swap: CDAB
+        reordered = bytes([b[2], b[3], b[0], b[1]])
+
+        # Decode IEEE-754 float
+        return ustruct.unpack('>f', reordered)[0]
+
+    except Exception as e:
+        print("EPM35 float decode error:", e)
+        return 0.0
 
 def current_to_value(current_ma, min_value, max_value):
     if current_ma < 4.0:
@@ -534,10 +580,9 @@ def write_plc_output(output, data):
 
 def sht40_sensors_data():
     data = {}  # Start with empty dictionary
-    energy_meter = safe_read_input_registers(10, 108, 2, "Energy meter")
+    energy_meter = read_epm35_float(10, 20)  # L1 Voltage
     if energy_meter is not None:
-        reg = modbus_rtu_to_decimal(energy_meter)
-        data["kVA"] = reg[0]/1000
+        data["kVA"] = energy_meter
 
     # --- SHT40 Sensors ---
     sht_data = safe_read_input_registers(4, 1, 2, "RH 1")
