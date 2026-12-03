@@ -580,7 +580,7 @@ def write_plc_output(output, data):
 
 def sht40_sensors_data():
     data = {}  # Start with empty dictionary
-    energy_meter = read_epm35_float(10, 20)  # L1 Voltage
+    energy_meter = read_epm35_float(10, 108)  # L1 Voltage
     if energy_meter is not None:
         data["kVA"] = energy_meter
 
