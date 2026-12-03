@@ -537,7 +537,7 @@ def sht40_sensors_data():
     energy_meter = safe_read_input_registers(10, 108, 1, "Energy meter")
     if energy_meter:
         reg = modbus_rtu_to_decimal(energy_meter)
-        data["kwA"] = sht_value(reg[0])
+        data["kVA"] = sht_value(reg[0])
 
     # --- SHT40 Sensors ---
     sht_data = safe_read_input_registers(4, 1, 2, "RH 1")
