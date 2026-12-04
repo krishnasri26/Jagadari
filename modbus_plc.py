@@ -538,6 +538,100 @@ def decode_epm35_float(raw):
         print("EPM35 float decode error:", e)
         return 0.0
 
+
+# ==========================================
+# WATER MONITORING
+# Delta DVP14SS211R
+# D120 = Litres
+# ==========================================
+
+water_previous = None
+water_previous_time = None
+
+water_today = 0
+water_date = None
+
+def read_water_total():
+
+    raw = modbus.read_holding_registers(1, 4216, 2)
+
+    if not isinstance(raw, list) or len(raw) != 4:
+        return None
+
+    reg = modbus_rtu_to_decimal(raw)
+
+    # D120 = low word
+    # D121 = high word
+    total = (reg[1] << 16) | reg[0]
+
+    return total
+
+
+def water_monitor():
+
+    global water_previous
+    global water_previous_time
+    global water_today
+    global water_date
+
+    current_total = read_water_total()
+
+    if current_total is None:
+        return None, None
+
+    current_time = utime.ticks_ms()
+
+    t = utime.localtime()
+    today = (t[0], t[1], t[2])
+
+    # Daily reset
+    if water_date != today:
+
+        water_today = 0
+        water_date = today
+
+    # First reading
+    if water_previous is None:
+
+        water_previous = current_total
+        water_previous_time = current_time
+
+        return 0.0, water_today
+
+    # Calculate difference
+    difference = current_total - water_previous
+
+    elapsed = utime.ticks_diff(
+        current_time, water_previous_time
+    ) / 1000.0
+
+    # Handle counter reset or rollover
+    if difference < 0:
+
+        Grey_log.error("D120 counter reset detected")
+
+        water_previous = current_total
+        water_previous_time = current_time
+
+        return None, water_today
+
+    # Calculate L/min
+    if elapsed > 0:
+
+        flow_lpm = (difference / elapsed) * 60.0
+
+    else:
+        flow_lpm = 0.0
+
+    # Update daily consumption
+    water_today += difference
+
+    water_previous = current_total
+    water_previous_time = current_time
+
+    return round(flow_lpm, 2), water_today
+
+
 def current_to_value(current_ma, min_value, max_value):
     if current_ma < 4.0:
         current_ma = 4.0
@@ -582,13 +676,10 @@ def sht40_sensors_data():
     data = {}  # Start with empty dictionary
 
     # --- Delta PLC D120 ---
-    d120_data = modbus.read_holding_registers(1, 4216, 1)
+    flow_lpm, daily_water = water_monitor()
 
-    if isinstance(d120_data, list):
-        reg = modbus_rtu_to_decimal(d120_data)
-        data["Liters"] = reg[0]
-    else:
-        data["Liters"] = None
+    data["Water_Flow"] = flow_lpm
+    data["Daily_Water_Liters"] = daily_water
 
     #Energy meter
     energy_meter = read_epm35_float(10, 108)  # KW 
