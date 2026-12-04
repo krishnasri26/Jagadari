@@ -581,12 +581,14 @@ def write_plc_output(output, data):
 def sht40_sensors_data():
     data = {}  # Start with empty dictionary
 
-    result = modbus.read_holding_registers(
-                address=4216,
-                count=1,
-                device_id=1
-            )
-    data["Liters"] = result.registers[0]
+    # --- Delta PLC D120 ---
+    d120_data = modbus.read_holding_registers(1, 4216, 1)
+
+    if isinstance(d120_data, list):
+        reg = modbus_rtu_to_decimal(d120_data)
+        data["Liters"] = reg[0]
+    else:
+        data["Liters"] = None
 
     #Energy meter
     energy_meter = read_epm35_float(10, 108)  # KW 
@@ -656,6 +658,6 @@ def sht40_sensors_data():
         data["oil_out"] = sensor_value(reg[5])
         data["re_desiccant_in"] = sensor_value(reg[6])
         data["desiccant_level_mm"] = sensor_value(reg[7])
-        data["desiccant_level"] = current_to_value(sensor_value_float(reg[7]), 100, 278.05)
+        data["desiccant_level"] = current_to_value(sensor_value_float(reg[7]), 100, 278)
 
     return data if data else {}
