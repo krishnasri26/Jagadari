@@ -580,9 +580,18 @@ def write_plc_output(output, data):
 
 def sht40_sensors_data():
     data = {}  # Start with empty dictionary
-    energy_meter = read_epm35_float(10, 108)  # L1 Voltage
+
+    result = modbus.read_holding_registers(
+                address=4216,
+                count=1,
+                device_id=1
+            )
+    data["Liters"] = result.registers[0]
+
+    #Energy meter
+    energy_meter = read_epm35_float(10, 108)  # KW 
     if energy_meter is not None:
-        data["kVA"] = energy_meter
+        data["KW"] = energy_meter*0.8
 
     # --- SHT40 Sensors ---
     sht_data = safe_read_input_registers(4, 1, 2, "RH 1")
@@ -647,6 +656,6 @@ def sht40_sensors_data():
         data["oil_out"] = sensor_value(reg[5])
         data["re_desiccant_in"] = sensor_value(reg[6])
         data["desiccant_level_mm"] = sensor_value(reg[7])
-        data["desiccant_level"] = current_to_value(sensor_value_float(reg[7]), 160, 350)
+        data["desiccant_level"] = current_to_value(sensor_value_float(reg[7]), 100, 278.05)
 
     return data if data else {}
