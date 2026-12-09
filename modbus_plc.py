@@ -679,12 +679,12 @@ def sht40_sensors_data():
     flow_lpm, daily_water = water_monitor()
 
     data["Water_Flow"] = flow_lpm
-    data["Daily_Water_Liters"] = daily_water
+    data["daily_water_liters"] = daily_water
 
     #Energy meter
     energy_meter = read_epm35_float(10, 108)  # KW 
     if energy_meter is not None:
-        data["KW"] = energy_meter*0.8
+        data["kw"] = energy_meter*0.8
 
     # --- SHT40 Sensors ---
     sht_data = safe_read_input_registers(4, 1, 2, "RH 1")
