@@ -753,6 +753,6 @@ def sht40_sensors_data():
         data["desiccant_level_mm"] = sensor_value(reg[7])
         data["desiccant_level"] = current_to_value(sensor_value_float(reg[7]), 108, 303)
         if data["desiccant_level"] is not None:
-            modbus.write_single_register(1, 4206, int(round(float(data["desiccant_level"]))) & 0xFFFF)
+            modbus.write_single_register(1, 4206, int(round(float(data["desiccant_level"]) * 10)) & 0xFFFF)
 
     return data if data else {}
