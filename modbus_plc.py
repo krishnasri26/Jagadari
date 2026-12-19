@@ -744,10 +744,12 @@ def sht40_sensors_data():
         data["re_desiccant_out"] = sensor_value(reg[0])
         data["hot_air"] = sensor_value(reg[1])
         data["tank"] = sensor_value(reg[2])
+        if data["tank"] is not None:
+            modbus.write_single_register(1, 4197, int(round(float(data["tank"]) * 10)) & 0xFFFF)
         # data["duct_pressure"] = current_to_value(sensor_value_float(reg[3]), 0, 1000)
         data["oil_in"] = sensor_value(reg[4])
         if data["oil_in"] is not None:
-            modbus.write_single_register(1, 4197, int(round(float(data["oil_in"]) * 10)) & 0xFFFF)
+            modbus.write_single_register(1, 4198, int(round(float(data["oil_in"]) * 10)) & 0xFFFF)
         data["oil_out"] = sensor_value(reg[5])
         data["re_desiccant_in"] = sensor_value(reg[6])
         data["desiccant_level_mm"] = sensor_value(reg[7])
